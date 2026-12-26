@@ -49,8 +49,8 @@ mkdir -p ~/.agents/skills && cp -R skills/oddsline ~/.agents/skills/   # Codex
 ## Try it
 
 - "Any value in today's Premier League matches?"
-- "Arsenal's next match: here are my odds, 1.80 / 3.70 / 4.50."
-- "What does the model say about over 2.5 in the Milan game?"
+- "Is there value in Arsenal's match tomorrow? My bookmaker has home 1.80, draw 3.70, away 4.50."
+- "Why is the market so much shorter on Liverpool than the model?"
 
 ## Notes
 
