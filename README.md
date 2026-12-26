@@ -13,11 +13,23 @@ Background: [Beating the market starts with a model that ignores it](https://odd
 - Python 3.9 or later
 - An agent that can run scripts and search the web
 
+## API key
+
+Register the key once and every agent on this computer can use it (macOS and Linux):
+
 ```bash
-export ODDSLINE_API_KEY="your-key"
+mkdir -p ~/.config/oddsline
+printf 'OddsLine API key: '; read -rs KEY; echo
+(umask 077; printf '%s\n' "$KEY" > ~/.config/oddsline/key); unset KEY
+chmod 600 ~/.config/oddsline/key
 ```
 
-Set it in your shell profile or your agent's secret settings. Do not paste it into a chat.
+Run these lines one at a time. To replace a key, run them again.
+
+You can also set the `ODDSLINE_API_KEY` environment variable or use your agent's secret
+settings. The variable takes precedence over the file. The file is plain text: do not
+share it or commit it, and do not paste your key into a chat. Agents that run in a
+container or on another machine cannot see this file, so use their secret settings.
 
 ## Install
 

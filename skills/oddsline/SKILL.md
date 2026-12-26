@@ -51,6 +51,9 @@ further ahead are not available yet.
   (`from_cache`), run once more with `--refresh` before saying it is unavailable.
 - "This weekend" or "next week" may be only partly covered. Say which dates are.
 
+The script reads the key from `ODDSLINE_API_KEY`, or from `~/.config/oddsline/key` if
+the variable is not set. Do not open, print or copy the key yourself.
+
 If the script reports an error, tell the user what it says. Never ask for the key in
 chat. Never estimate Meridian probabilities or take them from another source.
 

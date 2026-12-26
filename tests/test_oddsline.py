@@ -33,9 +33,11 @@ DATA = [
 class FakeApi(BaseHTTPRequestHandler):
     queue = []  # (status, body) to serve before the normal response
     calls = 0
+    keys = []
 
     def do_GET(self):
         FakeApi.calls += 1
+        FakeApi.keys.append(self.headers.get("Authorization"))
         status, body = FakeApi.queue.pop(0) if FakeApi.queue else (
             200, {"data": DATA, "meta": {"count": len(DATA), "credit": {"used": 1, "limit": 300}}})
         payload = json.dumps(body).encode()
@@ -61,7 +63,7 @@ class SkillTest(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self):
-        FakeApi.queue, FakeApi.calls = [], 0
+        FakeApi.queue, FakeApi.calls, FakeApi.keys = [], 0, []
         self.cache = tempfile.TemporaryDirectory()
         self.addCleanup(self.cache.cleanup)
 
@@ -70,6 +72,7 @@ class SkillTest(unittest.TestCase):
                    ODDSLINE_API_URL=url or f"http://127.0.0.1:{self.server.server_port}/reads",
                    NO_PROXY="127.0.0.1")
         env.pop("ODDSLINE_API_KEY", None)
+        env["HOME"] = env["USERPROFILE"] = self.cache.name  # never read a real key file
         if key:
             env["ODDSLINE_API_KEY"] = key
         return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env)
@@ -116,6 +119,29 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("Pro subscription", result.stderr)
         self.assertEqual(FakeApi.calls, 0)
+
+    def write_key_file(self, key, mode=0o600):
+        path = Path(self.cache.name) / ".config" / "oddsline" / "key"
+        path.parent.mkdir(parents=True)
+        path.write_text(key + "\n")
+        path.chmod(mode)
+
+    def test_key_file_is_used_without_the_variable(self):
+        self.write_key_file("file-key")
+        result = self.run_script("matches", key=None)
+        self.assertEqual(len(self.teams(result)), 3)
+        self.assertNotIn("file-key", result.stdout + result.stderr)
+        self.assertEqual(FakeApi.keys, ["Bearer file-key"])
+
+    def test_variable_wins_over_key_file(self):
+        self.write_key_file("file-key")
+        self.run_script("matches", key="env-key")
+        self.assertEqual(FakeApi.keys, ["Bearer env-key"])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions")
+    def test_warns_about_readable_key_file(self):
+        self.write_key_file("file-key", 0o644)
+        self.assertIn("chmod 600", self.run_script("matches", key=None).stderr)
 
     def test_http_errors(self):
         for status, body, expected in [

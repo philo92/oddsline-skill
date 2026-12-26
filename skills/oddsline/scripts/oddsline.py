@@ -45,12 +45,28 @@ def api_url():
     return url
 
 
+def key_file():
+    return Path.home() / ".config" / "oddsline" / "key"
+
+
 def api_key():
+    """The environment variable wins; otherwise read the key file."""
     key = os.environ.get("ODDSLINE_API_KEY", "").strip()
+    if key:
+        return key
+    path = key_file()
+    try:
+        key = path.read_text(encoding="utf-8").strip()
+        if os.name == "posix" and path.stat().st_mode & 0o077:
+            print(f"warning: other users can read {path}. Run: chmod 600 {path}", file=sys.stderr)
+    except FileNotFoundError:
+        key = ""
+    except (OSError, UnicodeDecodeError) as err:
+        raise SkillError(f"Could not read {path}: {err}") from None
     if not key:
         raise SkillError(
-            "ODDSLINE_API_KEY is not set. The API requires an OddsLine Pro subscription: "
-            f"create a key at {KEY_PAGE} and set it as an environment variable. "
+            "No OddsLine API key found. The API requires an OddsLine Pro subscription: "
+            f"create a key at {KEY_PAGE}, then set ODDSLINE_API_KEY or save the key in {path}. "
             "Do not paste the key into the chat."
         )
     return key
