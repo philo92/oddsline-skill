@@ -45,6 +45,8 @@ mkdir -p ~/.agents/skills && cp -R skills/oddsline ~/.agents/skills/   # Codex
 - The API does not provide odds. By default the agent searches the web, where prices
   may be out of date. For firmer verdicts, give it your bookmaker's current price, or
   (recommended) connect a browser tool such as Claude in Chrome or a commercial odds API.
+- Model reads are added daily, for matches kicking off the next day (UTC). Fixtures
+  further ahead are not available yet.
 - Model reads are cached in `~/.cache/oddsline/` for 6 hours.
 - Research only. Not a tipster service.
 

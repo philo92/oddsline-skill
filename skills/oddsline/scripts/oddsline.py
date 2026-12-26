@@ -209,7 +209,10 @@ def cmd_matches(args):
     }
     if not rows:
         result["available_leagues"] = sorted({r["league"] for r in everything})
-        result["hint"] = "Run the 'teams' command to see the team names OddsLine uses."
+        result["hint"] = (
+            "Model reads are added daily for the next day's matches (UTC), so later "
+            "fixtures are not listed yet. Otherwise check names with the 'teams' command."
+        )
     return result
 
 

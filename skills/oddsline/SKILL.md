@@ -40,6 +40,17 @@ python3 scripts/oddsline.py teams
   defence above 1.0 are both better than league average.
 - Kickoff and `computed_at` times are UTC.
 
+## Data availability
+
+Model reads are added daily, for matches kicking off the next day (UTC). Matches
+further ahead are not available yet.
+
+- If a match is missing, say that its model read is probably not published yet and
+  that the user can check again the day before kickoff (UTC). Do not estimate it.
+- If the match kicks off today or tomorrow (UTC) and the result came from the cache
+  (`from_cache`), run once more with `--refresh` before saying it is unavailable.
+- "This weekend" or "next week" may be only partly covered. Say which dates are.
+
 If the script reports an error, tell the user what it says. Never ask for the key in
 chat. Never estimate Meridian probabilities or take them from another source.
 
