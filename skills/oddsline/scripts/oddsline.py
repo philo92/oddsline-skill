@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_URL = "https://api.oddsline.io/v1/get-model-reads"
-KEY_PAGE = "https://oddsline.io/api/"
+KEY_PAGE = "https://app.oddsline.io/api"
 CACHE_TTL_SECONDS = 6 * 60 * 60
 RETRY_WAIT_SECONDS = 3.5
 

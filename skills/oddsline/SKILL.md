@@ -4,7 +4,7 @@ description: Value betting research for upcoming football (soccer) matches. Uses
 required_environment_variables:
   - name: ODDSLINE_API_KEY
     prompt: "OddsLine API key"
-    help: "Create one with a Pro subscription at https://oddsline.io/api/"
+    help: "Create one with a Pro subscription at https://app.oddsline.io/api"
 metadata:
   openclaw:
     primaryEnv: ODDSLINE_API_KEY

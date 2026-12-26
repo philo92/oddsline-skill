@@ -9,7 +9,7 @@ Background: [Beating the market starts with a model that ignores it](https://odd
 
 ## Requirements
 
-- An OddsLine **Pro** subscription and API key ([oddsline.io/api](https://oddsline.io/api/))
+- An OddsLine **Pro** subscription and API key ([app.oddsline.io/api](https://app.oddsline.io/api))
 - Python 3.9 or later
 - An agent that can run scripts and search the web
 
