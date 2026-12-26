@@ -53,3 +53,9 @@ mkdir -p ~/.agents/skills && cp -R skills/oddsline ~/.agents/skills/   # Codex
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+## License
+
+The code and instructions in this repository are released under the [MIT License](LICENSE).
+The license does not cover the OddsLine API, the model data it returns, or the OddsLine
+name and logo.
