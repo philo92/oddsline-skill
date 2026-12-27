@@ -32,6 +32,9 @@ removed proportionally. Closing odds include late information such as confirmed 
 **It is informative.** Meridian is clearly better than a fixed base-rate forecast and
 close to the market.
 
+Fixed base rates: the same home/draw/away frequencies, taken from this sample, applied
+to every match.
+
 | | Meridian | Market (margin removed) | Fixed base rates |
 |---|---|---|---|
 | RPS (lower is better) | 0.200 | 0.196 | 0.231 |
