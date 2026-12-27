@@ -5,6 +5,7 @@ Standard library only.
 
   oddsline.py matches [--league NAME] [--team NAME] [--matrix] [--refresh]
   oddsline.py teams
+  oddsline.py handicap --team Arsenal --line -0.75 [--type asian|european] [--odds 1.95 1.90] [--refresh]
   oddsline.py edge --probs 0.42 0.26 0.32 --odds 1.95 3.60 3.50
 """
 import argparse
@@ -270,6 +271,100 @@ def compare(probs, odds):
     return {"margin_pct": round((booksum - 1) * 100, 1), "large_gap": large_gap, "outcomes": outcomes}
 
 
+def margin_probs(published, matrix):
+    """Goal margin (home minus away) probabilities consistent with the published 1X2.
+
+    The model's home/draw/away probabilities are kept. The scoreline matrix (rows are
+    home goals) only decides how each of them splits by goal margin.
+    """
+    cells = [(h - a, p) for h, row in enumerate(matrix) for a, p in enumerate(row)]
+    whole = sum(published.values())
+    margins = {}
+    for side, belongs in (("home", lambda m: m > 0), ("draw", lambda m: m == 0), ("away", lambda m: m < 0)):
+        region = [(m, p) for m, p in cells if belongs(m)]
+        total = sum(p for _, p in region)
+        if total <= 0:
+            raise SkillError("The scoreline matrix is incomplete for this match.")
+        for margin, p in region:
+            margins[margin] = margins.get(margin, 0.0) + published[side] / whole * p / total
+    return margins
+
+
+def sign(value):
+    return (value > 0) - (value < 0)
+
+
+def european(margins, line, odds):
+    """Three-way handicap: a level score after the line is its own outcome."""
+    if line % 0.5:
+        raise SkillError("A European --line must be a whole or half goal, such as -1 or -1.5.")
+    probs = {"home": 0.0, "draw": 0.0, "away": 0.0}
+    for margin, p in margins.items():
+        probs[("draw", "home", "away")[sign(margin + line)]] += p
+    if line % 1:  # a half-goal line cannot end level
+        del probs["draw"]
+    result = {
+        "outcomes_order": list(probs),
+        "probs": {side: {"prob": round(p, 4), "fair_odds": fair(p)} for side, p in probs.items()},
+    }
+    if odds:
+        result["comparison"] = compare(list(probs.values()), odds)
+    return result
+
+
+def asian(margins, line, odds):
+    """Two-way handicap with refunds; a quarter line splits the stake over two lines."""
+    if line % 0.25:
+        raise SkillError("An Asian --line must be a multiple of 0.25, such as -0.75 or 1.")
+    halves = (line - 0.25, line + 0.25) if line % 0.5 else (line, line)
+    names = {1: "win", 0.5: "half_win", 0: "push", -0.5: "half_loss", -1: "loss"}
+    settlement = dict.fromkeys(names.values(), 0.0)  # for the home side
+    for margin, p in margins.items():
+        settlement[names[sum(sign(margin + half) for half in halves) / 2]] += p
+
+    win = settlement["win"] + settlement["half_win"] / 2
+    loss = settlement["loss"] + settlement["half_loss"] / 2
+    at_risk = win + loss  # the share of the stake that is not refunded
+    if at_risk <= 0:
+        raise SkillError("This line is always refunded.")
+    # Win probability with refunds left out. This is what a two-way price implies.
+    probs = {"home": win / at_risk, "away": loss / at_risk}
+    result = {
+        "outcomes_order": list(probs),
+        "probs": {side: {"prob": round(p, 4), "fair_odds": fair(p)} for side, p in probs.items()},
+        "home_settlement": {name: round(p, 4) for name, p in settlement.items()},
+    }
+    if odds:
+        comparison = compare(list(probs.values()), odds)
+        for outcome, prob, price in zip(comparison["outcomes"], probs.values(), odds):
+            outcome["model_ev_pct"] = round((prob * price - 1) * at_risk * 100, 1)
+        result["comparison"] = comparison
+    return result
+
+
+def cmd_handicap(args):
+    payload, _, _ = load_reads(args.refresh)
+    rows = filter_teams(upcoming(payload["data"]), split_values([args.team]))
+    if len(rows) != 1:
+        found = ", ".join(f"{r['home_team']} v {r['away_team']}" for r in rows) or "none"
+        raise SkillError(f"--team must match exactly one upcoming match. Found: {found}.")
+    row = rows[0]
+    matrix = (row.get("poisson") or {}).get("scoreline_matrix")
+    if not matrix:
+        raise SkillError("This match has no scoreline matrix, so handicaps cannot be derived.")
+    published = {side: row["model"][f"{side}_prob"] for side in ("home", "draw", "away")}
+    settle = asian if args.type == "asian" else european
+    return {
+        "home_team": row["home_team"],
+        "away_team": row["away_team"],
+        "computed_at": row.get("computed_at"),
+        "type": args.type,
+        "home_line": args.line,
+        "derived": True,  # not a probability published by OddsLine
+        **settle(margin_probs(published, matrix), args.line, args.odds),
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -283,6 +378,13 @@ def main(argv=None):
     teams = sub.add_parser("teams", help="team names by league")
     teams.add_argument("--refresh", action="store_true")
 
+    handicap = sub.add_parser("handicap", help="handicap probabilities for one match")
+    handicap.add_argument("--team", required=True, help="either team in the match")
+    handicap.add_argument("--line", type=float, required=True, help="goals added to the home score")
+    handicap.add_argument("--type", choices=("asian", "european"), default="asian")
+    handicap.add_argument("--odds", type=float, nargs="+", help="home away, or home draw away (european)")
+    handicap.add_argument("--refresh", action="store_true")
+
     edge = sub.add_parser("edge", help="compare model probabilities with market odds (offline)")
     edge.add_argument("--probs", type=float, nargs="+", required=True)
     edge.add_argument("--odds", type=float, nargs="+", required=True)
@@ -293,6 +395,8 @@ def main(argv=None):
             result = cmd_matches(args)
         elif args.command == "teams":
             result = cmd_teams(args)
+        elif args.command == "handicap":
+            result = cmd_handicap(args)
         else:
             result = compare(args.probs, args.odds)
     except SkillError as err:

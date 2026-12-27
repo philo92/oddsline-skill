@@ -1,6 +1,6 @@
 ---
 name: oddsline
-description: Value betting research for upcoming football (soccer) matches. Uses the OddsLine Meridian model as an odds-independent anchor, compares it with public market odds and team news, and returns value candidate, hold, or pass with conditions. Also answers questions about model win/draw/loss, over/under, BTTS and scoreline probabilities. Requires an OddsLine Pro API key.
+description: Value betting research for upcoming football (soccer) matches. Uses the OddsLine Meridian model as an odds-independent anchor, compares it with public market odds and team news, and returns value candidate, hold, or pass with conditions. Also answers questions about model win/draw/loss, over/under, BTTS, handicap and scoreline probabilities. Requires an OddsLine Pro API key.
 required_environment_variables:
   - name: ODDSLINE_API_KEY
     prompt: "OddsLine API key"
@@ -34,7 +34,8 @@ python3 scripts/oddsline.py teams
 
 - Responses are cached for 6 hours, so follow-up questions use no API quota
   (300 calls a month). Use `--refresh` only when the user asks for newer data.
-- Add `--matrix` only for exact scores or lines the `markets` field does not cover.
+- Add `--matrix` only for exact scores or total-goal lines the `markets` field does not
+  cover. For handicaps, use the `handicap` command below.
 - Team names are OddsLine display names (e.g. `Bayern`). If nothing matches, run `teams`.
 - `home_elo_minus_away_elo` already includes home advantage. Attack above 1.0 and
   defence above 1.0 are both better than league average.
@@ -93,6 +94,33 @@ python3 scripts/oddsline.py edge --probs 0.4192 0.2606 0.3202 --odds 1.95 3.60 3
 
 Outcomes come back in the order given. Market probability has the margin removed.
 Report line movement only if a source shows both the earlier and current price.
+
+#### Handicaps
+
+Do not sum the scoreline matrix yourself: its home/draw/away totals differ from the
+published 1X2. This command keeps the published 1X2 and uses the matrix only to split
+each result by goal margin:
+
+```bash
+python3 scripts/oddsline.py handicap --team "Arsenal" --line -0.75 --odds 1.95 1.90
+python3 scripts/oddsline.py handicap --team "Arsenal" --line -1 --type european --odds 3.45 3.65 1.75
+```
+
+**Check which kind the bookmaker sells before running it.** The same whole-goal line
+has a different fair price in each.
+
+- `--type asian` (default): two prices, home then away. Whole lines refund a level
+  result and quarter lines split the stake. `prob` is the win probability with refunds
+  left out, `home_settlement` shows the full split (reverse it for the away side), and
+  `model_ev_pct` already accounts for refunds.
+- `--type european`: three-way, where the draw is its own bet (two-way on a half-goal
+  line). Prices are home, draw, away. Betman (Proto) whole-goal handicaps are this kind.
+- `--line` is added to the home score. If the source quotes it for the away team, flip
+  the sign.
+- Say that handicap probabilities are derived by this skill, not published by
+  OddsLine, and that the margin split has not been validated.
+- If the 1X2 market for the match has `large_gap`, treat its handicaps the same way.
+- Keep using the `markets` field for over/under and BTTS.
 
 ### 4. News
 Look for injuries, suspensions, expected or confirmed lineups, rotation and schedule

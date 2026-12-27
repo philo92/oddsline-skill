@@ -12,11 +12,20 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "oddsline" / "scripts" / "oddsline.py"
 
 
+# Rows are home goals. Its own 1X2 (0.4/0.3/0.3) differs from the published one.
+MATRIX = [
+    [0.1, 0.2, 0.1, 0.0],
+    [0.2, 0.2, 0.0, 0.0],
+    [0.1, 0.0, 0.0, 0.0],
+    [0.1, 0.0, 0.0, 0.0],
+]
+
+
 def match(home, away, league, kickoff="2099-01-01T15:00:00Z"):
     return {
         "home_team": home, "away_team": away, "league": league, "commence_time": kickoff,
         "model": {"home_prob": 0.5, "draw_prob": 0.3, "away_prob": 0.2, "home_elo_minus_away_elo": 50},
-        "poisson": {"home_attack": 1.1, "scoreline_matrix": [[1.0]]},
+        "poisson": {"home_attack": 1.1, "scoreline_matrix": MATRIX},
         "markets": {"over_2_5": 0.4, "under_2_5": 0.6},
         "computed_at": "2026-12-26T09:00:00Z",
     }
@@ -186,6 +195,50 @@ class SkillTest(unittest.TestCase):
     def test_edge_rejects_incomplete_market(self):
         result = self.run_script("edge", "--probs", "0.3", "0.2", "--odds", "3", "4", key=None)
         self.assertEqual(result.returncode, 1)
+
+    def handicap(self, *args):
+        result = self.run_script("handicap", "--team", "arsenal", *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def probs(self, out):
+        return {side: value["prob"] for side, value in out["probs"].items()}
+
+    def test_european_handicap_keeps_published_1x2_and_splits_by_margin(self):
+        for line, expected in [("-1", (0.25, 0.25, 0.5)), ("+1", (0.8, 0.1333, 0.0667)), ("0", (0.5, 0.3, 0.2))]:
+            with self.subTest(line=line):
+                out = self.handicap("--type", "european", "--line", line)
+                self.assertEqual(self.probs(out), dict(zip(("home", "draw", "away"), expected)))
+
+    def test_asian_is_the_default_and_refunds_a_level_line(self):
+        out = self.handicap("--line", "-1", "--odds", "3.2", "1.4")
+        self.assertEqual(out["type"], "asian")
+        self.assertEqual(out["home_settlement"]["push"], 0.25)
+        self.assertEqual(out["probs"]["home"]["fair_odds"], 3.0)
+        self.assertEqual(out["comparison"]["outcomes"][0]["model_ev_pct"], 5.0)
+
+    def test_asian_quarter_lines_split_the_stake(self):
+        low = self.handicap("--line", "-0.75")
+        self.assertEqual(low["home_settlement"]["half_win"], 0.25)
+        self.assertEqual(low["probs"]["home"]["fair_odds"], 2.33)
+        high = self.handicap("--line", "-0.25")
+        self.assertEqual(high["home_settlement"]["half_loss"], 0.3)
+        self.assertEqual(high["probs"]["home"]["fair_odds"], 1.7)
+
+    def test_half_line_is_two_way_in_both_types(self):
+        for kind in ("asian", "european"):
+            with self.subTest(kind=kind):
+                out = self.handicap("--type", kind, "--line", "-0.5", "--odds", "2.1", "1.8")
+                self.assertEqual(self.probs(out), {"home": 0.5, "away": 0.5})
+                self.assertEqual(out["comparison"]["outcomes"][0]["model_ev_pct"], 5.0)
+
+    def test_handicap_rejects_bad_requests(self):
+        for args in (["--team", "arsenal", "--line", "-0.1"],
+                     ["--team", "arsenal", "--type", "european", "--line", "-0.25"],
+                     ["--team", "nobody", "--line", "-1"],
+                     ["--team", "arsenal", "--line", "-1", "--odds", "3", "3", "2"]):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_script("handicap", *args).returncode, 1)
 
 
 if __name__ == "__main__":

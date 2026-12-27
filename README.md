@@ -50,6 +50,7 @@ mkdir -p ~/.agents/skills && cp -R skills/oddsline ~/.agents/skills/   # Codex
 
 - "Any value in today's Premier League matches?"
 - "Is there value in Arsenal's match tomorrow? My bookmaker has home 1.80, draw 3.70, away 4.50."
+- "Is there value on Arsenal -0.75? Home 1.95, away 1.90."
 - "Why is the market so much shorter on Liverpool than the model?"
 
 ## Notes
