@@ -21,6 +21,9 @@ free of obvious distortion. Independence comes from how the model is built. The 
 two we check on 648 matches in nine European leagues, 9 October to 21 December 2026.
 The sample keeps growing as more matches are added to the performance measurement.
 
+Market figures throughout this section are based on Bet365 closing odds, with the margin
+removed proportionally. Closing odds include late information such as confirmed lineups.
+
 **It is informative.** Meridian is clearly better than a fixed base-rate forecast and
 close to the market.
 
