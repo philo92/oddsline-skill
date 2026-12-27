@@ -17,9 +17,10 @@ needs a reference point that does not move with the odds.
 
 That is Meridian's job. It is trained only on historical results and scores and never
 sees a bookmaker's price. An anchor like this has to be independent, informative and
-free of obvious distortion. Independence comes from how the model is built. The other
-two we check on 648 matches in nine European leagues, 9 October to 21 December 2026.
-The sample keeps growing as more matches are added to the performance measurement.
+free of obvious distortion. Independence comes from how the model is built. We check
+whether it is informative and free of obvious distortion on 648 matches in nine European
+leagues, 9 October to 21 December 2026. The sample keeps growing as more matches are
+added to the performance measurement.
 
 Market figures throughout this section are based on Bet365 closing odds, with the margin
 removed proportionally. Closing odds include late information such as confirmed lineups.
