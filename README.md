@@ -5,6 +5,10 @@ An agent skill for value betting research. It reads the
 it with public market odds and team news, and returns **value candidate / hold / pass**
 with the conditions behind each verdict. It does not suggest stakes.
 
+<p align="center">
+  <img src="assets/example.jpg" width="480" alt="Claude Code using the oddsline skill: model probabilities, market odds and team news lead to a value, hold or pass verdict for three Premier League matches">
+</p>
+
 Background: [Beating the market starts with a model that ignores it](https://oddsline.io/blog/beating-the-market-starts-with-a-model-that-ignores-it/)
 
 ## Why the model is a useful anchor
