@@ -59,15 +59,6 @@ the market pulled furthest ahead where the gap was large. A large gap usually me
 the market knows something the model does not, so the skill treats it as a warning and
 goes looking for the reason: team news, rotation, or an overreaction to recent results.
 
-**What this does not show**
-
-- Meridian did not beat the market, and betting every model-positive price in this
-  sample showed no reliable profit. The anchor shows where you disagree with the
-  market, not who is right.
-- It does not show that the research workflow finds mispriced matches.
-- Ten weeks is a short window. Handicap, over/under and BTTS were not tested.
-- Base rates are taken from the same sample.
-
 ## Requirements
 
 - An OddsLine **Pro** subscription and API key ([app.oddsline.io/api](https://app.oddsline.io/api))
