@@ -60,8 +60,17 @@ chat. Never estimate Meridian probabilities or take them from another source.
 
 ## Value research workflow
 
-Handle at most 3 matches per request. If the user asks for more, list the model reads
-and ask which matches to research. Aim for about 3 good sources per match.
+Research matches in batches of 3, in kickoff order. A batch is a unit of work, not a
+stopping point: after each batch, post its results and go straight on to the next until
+every requested match is done. Aim for about 3 good sources per match.
+
+- Before starting, say how many matches there are. If there are more than 12, ask once
+  whether to cover all of them or a subset.
+- Skip matches that have already kicked off, and say which.
+- Every match gets the same depth: news for both teams and the case against your lean.
+  If you could not do that for a match, mark it **Hold** and say what is missing.
+- After the last batch, re-check the prices of value candidates, then give one summary
+  table of all matches.
 
 ### 1. Anchor
 Get the model reads. State `computed_at`.
