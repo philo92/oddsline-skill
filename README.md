@@ -115,6 +115,8 @@ mkdir -p ~/.agents/skills && cp -R skills/oddsline ~/.agents/skills/   # Codex
 
 ## Notes
 
+- By default it checks 1X2, over/under 2.5, BTTS and Asian handicap. Ask for particular
+  markets to narrow it.
 - The API does not provide odds. By default the agent searches the web, where prices
   may be out of date. For firmer verdicts, give it your bookmaker's current price, or
   (recommended) connect a browser tool such as Claude in Chrome or a commercial odds API.

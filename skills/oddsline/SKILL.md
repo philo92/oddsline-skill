@@ -60,6 +60,10 @@ chat. Never estimate Meridian probabilities or take them from another source.
 
 ## Value research workflow
 
+By default, check four markets for every match: **1X2, over/under 2.5, BTTS and Asian
+handicap** (the bookmaker's main line). If the user asks about particular markets, check
+only those.
+
 Research matches in batches of 3, in kickoff order. A batch is a unit of work, not a
 stopping point: after each batch, post its results and go straight on to the next until
 every requested match is done. Aim for about 3 good sources per match.
@@ -80,6 +84,10 @@ The OddsLine API has **no odds**. Use odds the user gives you first. Otherwise s
 the web (the default, since it works in any setup), and for every price record the bookmaker, the price, the source URL and the
 time it was captured. You need the complete market (all of home/draw/away, or both
 sides of a two-way market) from one bookmaker.
+
+Collect all four default markets, from the same bookmaker where possible. Odds pages
+often keep them on separate tabs. If a market has no price, say it was not checked.
+Do not leave it out silently.
 
 - No capture time: do not judge. Ask the user for the current price.
 - Captured more than 3 hours ago, or taken from a preview article: the verdict is
@@ -102,6 +110,9 @@ python3 scripts/oddsline.py edge --probs 0.4192 0.2606 0.3202 --odds 1.95 3.60 3
 ```
 
 Outcomes come back in the order given. Market probability has the margin removed.
+Run it once per market. For over/under and BTTS, take the probabilities from the
+`markets` field (`over_2_5` and `under_2_5`, `btts_yes` and `btts_no`). Use 2.5 goals
+unless the user asks for another line.
 Report line movement only if a source shows both the earlier and current price.
 
 #### Handicaps
@@ -129,12 +140,14 @@ has a different fair price in each.
 - Say that handicap probabilities are derived by this skill, not published by
   OddsLine, and that the margin split has not been validated.
 - If the 1X2 market for the match has `large_gap`, treat its handicaps the same way.
-- Keep using the `markets` field for over/under and BTTS.
+- The -0.5 and +0.5 lines follow from the published 1X2 alone, so the
+  unvalidated margin split does not affect them.
 
 ### 4. News
 Look for injuries, suspensions, expected or confirmed lineups, rotation and schedule
-congestion, and recent form, for **both** teams. Then decide whether the news explains
-why the market differs from the model, and whether the price already reflects it.
+congestion, and recent form, for **both** teams. For over/under and BTTS, also check how
+many goals both teams have scored and conceded in recent matches. Then decide whether
+the news explains why the market differs from the model, and whether the price already reflects it.
 Look for the case against your lean as carefully as the case for it. When sources
 disagree, say so.
 
@@ -156,6 +169,12 @@ recent big win. Those are better places to look than a well-understood mismatch.
   that much, no outcome in that market is a candidate unless you can name the specific
   evidence showing the market is wrong. A large model EV alone is
   never a reason.
+- Over/under and BTTS come from the same goal model. If one of them has `large_gap`,
+  treat the other with caution: **Hold** unless specific evidence supports it.
+- Give each market its own verdict. Picks in one match that rest on the same view (an
+  away win and the away side +0.5) are **one** candidate, not two. Say so.
+- Checking more markets turns up more positive EVs by chance. It does not lower the bar
+  for a candidate.
 - No extra margin is required: a market price already includes the bookmaker's margin,
   and model fair odds do not. Show `model_ev_pct` so the user can see how thin an edge
   is. If the user sets a higher threshold, use it.
@@ -163,8 +182,10 @@ recent big win. Those are better places to look than a well-understood mismatch.
 
 ## Answer format
 
-Reply in the user's language. Start with a table: match, outcome, model vs market
-probability, fair vs market price, verdict. Then for each match:
+Reply in the user's language. Start with a table: match, market and outcome, model vs
+market probability, fair vs market price, `model_ev_pct`, verdict. List every outcome
+where `price_ok` is true, and name the matches where no market has one. Then for each
+match:
 
 - **Why:** the news that matters, with links
 - **Against:** the strongest counter-argument
